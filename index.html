@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExamGuard BD | Professional Focus & Prep</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        emerald: { 900: '#064e3b', 800: '#065f46', 600: '#059669', 500: '#10b981', 50: '#ecfdf5' },
+                        slate: { 850: '#1e293b' }
+                    },
+                    animation: {
+                        'grow-tree': 'grow 2s ease-out forwards',
+                        'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both'
+                    },
+                    keyframes: {
+                        grow: { '0%': { transform: 'scale(0)' }, '100%': { transform: 'scale(1)' } },
+                        shake: { '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' }, '20%, 80%': { transform: 'translate3d(2px, 0, 0)' }, '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .sidebar-item.active { background-color: #f1f5f9; color: #059669; border-right: 3px solid #059669; }
+        
+        /* Custom Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px; width: 20px;
+            border-radius: 50%;
+            background: #059669;
+            cursor: pointer;
+            margin-top: -8px; 
+            box-shadow: 0 0 10px rgba(5, 150, 105, 0.4);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px;
+            cursor: pointer; background: #e2e8f0;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans h-screen flex overflow-hidden">
+
+    <aside class="w-64 bg-white border-r border-slate-200 hidden md:flex flex-col z-20 shadow-sm">
+        <div class="p-6 flex items-center gap-3">
+            <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center text-white"><i class="fa-solid fa-shield-halved"></i></div>
+            <span class="font-bold text-xl tracking-tight text-slate-900">ExamGuard</span>
+        </div>
+        
+        <nav class="flex-1 px-4 space-y-2 mt-4">
+            <button onclick="router.navigate('home')" id="nav-home" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 hover:bg-slate-50 transition font-medium">
+                <i class="fa-solid fa-house w-5"></i> Home (Public)
+            </button>
+            
+            <div id="auth-links" class="hidden space-y-2">
+                <div class="pt-6 pb-2 text-xs font-bold text-slate-400 uppercase tracking-wider px-4">Personal</div>
+                <button onclick="router.navigate('dashboard')" id="nav-dashboard" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 hover:bg-slate-50 transition font-medium">
+                    <i class="fa-solid fa-chart-pie w-5"></i> Dashboard
+                </button>
+                <button onclick="router.navigate('forest')" id="nav-forest" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 hover:bg-slate-50 transition font-medium">
+                    <i class="fa-solid fa-tree text-emerald-600 w-5"></i> Forest Timer
+                </button>
+                <button onclick="router.navigate('roadmap')" id="nav-roadmap" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-slate-500 hover:bg-slate-50 transition font-medium">
+                    <i class="fa-solid fa-map w-5"></i> My Roadmap
+                </button>
+            </div>
+        </nav>
+
+        <div class="p-4 border-t border-slate-100">
+            <div id="user-profile-mini" class="hidden flex items-center gap-3 mb-4 px-2">
+                <img id="user-avatar" src="" alt="User Avatar" class="w-8 h-8 rounded-full bg-slate-200 object-cover">
+                <div class="overflow-hidden">
+                    <p id="user-name" class="text-sm font-bold truncate text-slate-800">Student</p>
+                    <p class="text-xs text-emerald-600 font-medium">Pro Member</p>
+                </div>
+            </div>
+            <button id="btn-login" onclick="auth.login()" class="w-full bg-slate-900 text-white py-2.5 rounded-lg font-bold text-sm hover:bg-slate-800 transition shadow-lg shadow-slate-200">Sign In</button>
+            <button id="btn-logout" onclick="auth.logout()" class="hidden w-full border border-red-200 text-red-500 py-2 rounded-lg text-sm font-bold hover:bg-red-50 transition">Sign Out</button>
+        </div>
+    </aside>
+
+    <main class="flex-1 relative overflow-y-auto h-full bg-slate-50 scroll-smooth">
+        
+        <header class="sticky top-0 z-10 glass border-b border-slate-200 px-6 py-4 flex justify-between items-center">
+            <h2 class="text-lg font-bold text-slate-800">Exam Intelligence</h2>
+            <div id="public-ticker" class="hidden md:flex bg-emerald-50 text-emerald-800 px-4 py-1.5 rounded-full text-xs font-bold border border-emerald-100 shadow-sm">
+                <span class="mr-2">🔥 Next Exam:</span> <span id="ticker-exam-name">Loading...</span> &nbsp;&bull;&nbsp; <span id="ticker-days" class="text-emerald-600">-- days</span>
+            </div>
+        </header>
+
+        <div class="p-6 md:p-10 max-w-5xl mx-auto space-y-8 min-h-[80vh]">
+
+            <section id="view-home" class="animate-fade-in">
+                <div class="bg-gradient-to-r from-emerald-900 to-emerald-700 rounded-3xl p-8 md:p-12 text-white shadow-xl relative overflow-hidden">
+                    <div class="relative z-10">
+                        <span class="bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full backdrop-blur-md border border-white/10">Official Data</span>
+                        <h1 class="text-3xl md:text-5xl font-bold mt-4 mb-6 leading-tight">46th BCS Preliminary<br>Examination</h1>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+                            <div>
+                                <p class="text-emerald-200 text-xs uppercase tracking-wide font-bold mb-1">Exam Date</p>
+                                <p class="text-2xl font-bold">24 May 2026</p>
+                            </div>
+                            <div>
+                                <p class="text-emerald-200 text-xs uppercase tracking-wide font-bold mb-1">Remaining</p>
+                                <p class="text-2xl font-bold text-yellow-300">124 Days</p>
+                            </div>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-graduation-cap absolute -bottom-6 -right-6 text-[10rem] text-white opacity-5 rotate-12"></i>
+                </div>
+            </section>
+
+            <section id="view-dashboard" class="hidden animate-fade-in">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <p class="text-slate-500 text-sm font-medium">Total Focus</p>
+                                <h3 class="text-3xl font-bold text-slate-800 mt-1" id="dash-focus-time">0h 0m</h3>
+                            </div>
+                            <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-clock"></i></div>
+                        </div>
+                        <div class="bg-slate-100 h-1.5 rounded-full w-full overflow-hidden"><div class="bg-blue-500 h-full rounded-full" style="width: 45%"></div></div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <p class="text-slate-500 text-sm font-medium">Syllabus</p>
+                                <h3 class="text-3xl font-bold text-slate-800 mt-1" id="dash-syllabus">0%</h3>
+                            </div>
+                            <div class="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center"><i class="fa-solid fa-list-check"></i></div>
+                        </div>
+                        <p class="text-xs text-slate-400">4 topics remaining</p>
+                    </div>
+
+                    <div onclick="router.navigate('forest')" class="bg-gradient-to-br from-emerald-500 to-emerald-700 p-6 rounded-xl shadow-lg text-white cursor-pointer transform hover:scale-[1.02] transition">
+                        <div class="flex justify-between items-center mb-2">
+                            <p class="text-emerald-100 text-sm font-medium">Current Streak</p>
+                            <i class="fa-solid fa-fire text-2xl text-yellow-300"></i>
+                        </div>
+                        <h3 class="text-3xl font-bold">3 Days</h3>
+                        <div class="mt-4 bg-white/20 text-center py-2 rounded-lg text-sm font-bold hover:bg-white hover:text-emerald-700 transition">Start Session</div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-forest" class="hidden animate-fade-in flex flex-col items-center justify-center py-10">
+                <div class="bg-white p-8 md:p-12 rounded-3xl shadow-xl border border-slate-100 w-full max-w-lg text-center relative overflow-hidden">
+                    
+                    <div class="h-48 flex items-end justify-center mb-6 relative z-10">
+                        <div id="tree-stage-0" class="text-emerald-200 text-6xl transition-all"><i class="fa-solid fa-seedling"></i></div>
+                        <div id="tree-stage-1" class="hidden text-emerald-500 text-9xl animate-grow-tree drop-shadow-2xl"><i class="fa-solid fa-tree"></i></div>
+                        <div id="tree-dead" class="hidden text-amber-800 text-8xl opacity-60 grayscale"><i class="fa-solid fa-tree-city"></i></div>
+                    </div>
+
+                    <h2 class="text-5xl font-mono font-bold text-slate-800 mb-2 tracking-tighter" id="timer-display">25:00</h2>
+                    <p class="text-slate-500 mb-8 font-medium" id="timer-status">Ready to plant?</p>
+
+                    <div class="relative z-10 w-full max-w-xs mx-auto">
+                        
+                        <div id="slider-container" class="mb-8">
+                            <div class="flex justify-between items-end mb-4">
+                                <label class="text-xs font-bold text-slate-400 uppercase tracking-wider">Duration</label>
+                                <span class="text-emerald-600 font-bold text-lg"><span id="slider-val">25</span> min</span>
+                            </div>
+                            <input type="range" id="forest-slider" min="10" max="120" value="25" step="5" class="w-full">
+                            <div class="flex justify-between text-[10px] text-slate-300 font-bold mt-2 uppercase">
+                                <span>10m</span>
+                                <span>1 Hour</span>
+                                <span>2 Hours</span>
+                            </div>
+                        </div>
+
+                        <button onclick="forest.start()" id="btn-start-forest" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-xl font-bold shadow-lg shadow-emerald-200 transition transform hover:-translate-y-1">
+                            Plant Tree
+                        </button>
+                        
+                        <button onclick="forest.giveUp()" id="btn-giveup-forest" class="hidden w-full bg-slate-50 hover:bg-red-50 text-slate-400 hover:text-red-500 py-4 rounded-xl font-bold border-2 border-slate-100 hover:border-red-100 transition">
+                            Give Up
+                        </button>
+                    </div>
+
+                    <div class="absolute bottom-0 left-0 w-full h-3 bg-emerald-50"></div>
+                </div>
+                
+                <div class="mt-8">
+                    <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider text-center mb-4">Today's Forest</h3>
+                    <div class="flex flex-wrap gap-3 justify-center max-w-md" id="forest-history">
+                        <i class="fa-solid fa-tree text-emerald-100 text-xl"></i>
+                        <i class="fa-solid fa-tree text-emerald-100 text-xl"></i>
+                    </div>
+                </div>
+            </section>
+
+            <section id="view-roadmap" class="hidden animate-fade-in space-y-6">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 p-5 border-b border-slate-200 flex justify-between items-center">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Syllabus Progress</h3>
+                            <p class="text-xs text-slate-500">Track your completion</p>
+                        </div>
+                        <span class="text-sm bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-bold" id="roadmap-percent">0%</span>
+                    </div>
+                    <div class="divide-y divide-slate-100" id="roadmap-list">
+                        </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // CONFIG (Replace with your actual keys)
+        
+const firebaseConfig = {
+          apiKey: "AIzaSyA6UIhSEMnAiAzTtbXyDQGAp6Ts0uFZLKg",
+          authDomain: "examguardbd-55a8c.firebaseapp.com",
+          projectId: "examguardbd-55a8c",
+          storageBucket: "examguardbd-55a8c.firebasestorage.app",
+          messagingSenderId: "640629522131",
+          appId: "1:640629522131:web:b944cb1aab2efce9511e26",
+          measurementId: "G-RWW64KSQNP"
+        };
+
+        // Init Firebase (Mock-safe)
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (e) { console.warn("Firebase Error - Running in UI Mode"); }
+
+        // STATE
+        const state = {
+            user: null,
+            examDate: new Date("2026-05-24"),
+            syllabus: [
+                { id: 'eng', title: 'English Language', sub: '35 Marks' },
+                { id: 'math', title: 'Mathematical Reasoning', sub: '15 Marks' },
+                { id: 'bd', title: 'Bangladesh Affairs', sub: '30 Marks' },
+                { id: 'intl', title: 'International Affairs', sub: '20 Marks' }
+            ],
+            userProgress: []
+        };
+
+        // ROUTER
+        window.router = {
+            navigate: (viewId) => {
+                if (['dashboard', 'forest', 'roadmap'].includes(viewId) && !state.user) {
+                    alert("Please sign in first!");
+                    return;
+                }
+                document.querySelectorAll('section').forEach(el => el.classList.add('hidden'));
+                document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+                
+                const target = document.getElementById(`view-${viewId}`);
+                if (target) target.classList.remove('hidden');
+                
+                const nav = document.getElementById(`nav-${viewId}`);
+                if (nav) nav.classList.add('active');
+            }
+        };
+
+        // FOREST TIMER LOGIC (UPDATED)
+        let timerInterval;
+        const slider = document.getElementById('forest-slider');
+        const sliderValDisplay = document.getElementById('slider-val');
+        const timerDisplay = document.getElementById('timer-display');
+        
+        // Slider Listener
+        slider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            sliderValDisplay.innerText = val;
+            timerDisplay.innerText = `${val}:00`;
+        });
+
+        window.forest = {
+            timeLeft: 0,
+            isFocusing: false,
+            
+            start: () => {
+                // Get value from slider
+                const minutes = parseInt(slider.value);
+                window.forest.timeLeft = minutes * 60;
+                window.forest.isFocusing = true;
+                
+                // UI Changes
+                document.getElementById('slider-container').classList.add('hidden'); // Hide slider
+                document.getElementById('btn-start-forest').classList.add('hidden');
+                document.getElementById('btn-giveup-forest').classList.remove('hidden');
+                document.getElementById('timer-status').innerHTML = '<span class="text-emerald-600 font-bold animate-pulse">Growing... Focus!</span>';
+                
+                // Visuals
+                document.getElementById('tree-stage-0').classList.remove('hidden');
+                document.getElementById('tree-dead').classList.add('hidden');
+                document.getElementById('tree-stage-1').classList.add('hidden');
+
+                // Timer Loop
+                timerInterval = setInterval(() => {
+                    window.forest.timeLeft--;
+                    window.forest.updateDisplay();
+
+                    if (window.forest.timeLeft <= 0) window.forest.success();
+                }, 1000);
+            },
+
+            updateDisplay: () => {
+                const m = Math.floor(window.forest.timeLeft / 60);
+                const s = window.forest.timeLeft % 60;
+                timerDisplay.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+            },
+
+            fail: () => {
+                clearInterval(timerInterval);
+                window.forest.isFocusing = false;
+                document.getElementById('timer-status').innerHTML = '<span class="text-red-500 font-bold">Tree Withered! (Tab switched)</span>';
+                document.getElementById('tree-stage-0').classList.add('hidden');
+                document.getElementById('tree-dead').classList.remove('hidden');
+                setTimeout(() => window.forest.resetUI(), 3000);
+            },
+
+            success: () => {
+                clearInterval(timerInterval);
+                window.forest.isFocusing = false;
+                document.getElementById('timer-status').innerHTML = '<span class="text-emerald-600 font-bold">Tree Planted Successfully!</span>';
+                document.getElementById('tree-stage-0').classList.add('hidden');
+                document.getElementById('tree-stage-1').classList.remove('hidden');
+                
+                // Add to history UI
+                const h = document.getElementById('forest-history');
+                const i = document.createElement('i');
+                i.className = "fa-solid fa-tree text-emerald-600 text-2xl animate-bounce";
+                h.prepend(i);
+
+                // Save DB
+                if (state.user && db) {
+                    updateDoc(doc(db, "users", state.user.uid), { trees: arrayUnion(new Date().toISOString()) });
+                }
+
+                setTimeout(() => window.forest.resetUI(), 4000);
+            },
+
+            giveUp: () => {
+                if(confirm("Give up? The tree will not grow.")) window.forest.fail();
+            },
+
+            resetUI: () => {
+                // Show slider again
+                document.getElementById('slider-container').classList.remove('hidden');
+                document.getElementById('btn-start-forest').classList.remove('hidden');
+                document.getElementById('btn-giveup-forest').classList.add('hidden');
+                
+                // Reset Text
+                const currentVal = slider.value;
+                document.getElementById('timer-display').innerText = `${currentVal}:00`;
+                document.getElementById('timer-status').innerText = "Ready to plant?";
+                
+                // Reset Visuals
+                document.getElementById('tree-stage-1').classList.add('hidden');
+                document.getElementById('tree-dead').classList.add('hidden');
+                document.getElementById('tree-stage-0').classList.remove('hidden');
+            }
+        };
+
+        // ANTI-CHEAT
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && window.forest.isFocusing) window.forest.fail();
+        });
+
+        // AUTH & SYNC
+        window.auth = {
+            login: async () => {
+                try {
+                    await signInWithPopup(auth, new GoogleAuthProvider());
+                } catch (e) { mockLogin(); }
+            },
+            logout: () => signOut(auth)
+        };
+
+        function renderRoadmap() {
+            const el = document.getElementById('roadmap-list');
+            el.innerHTML = '';
+            state.syllabus.forEach(t => {
+                const done = state.userProgress.includes(t.id);
+                el.innerHTML += `
+                    <div class="p-4 flex items-center justify-between group hover:bg-slate-50 transition">
+                        <div>
+                            <p class="font-bold text-sm ${done ? 'text-emerald-700 decoration-slice' : 'text-slate-700'}">${t.title}</p>
+                            <p class="text-xs text-slate-400">${t.sub}</p>
+                        </div>
+                        <button onclick="toggleTopic('${t.id}')" class="w-8 h-8 rounded-full border-2 flex items-center justify-center transition ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-200 text-transparent hover:border-emerald-300'}">
+                            <i class="fa-solid fa-check text-sm"></i>
+                        </button>
+                    </div>`;
+            });
+            const pct = Math.round((state.userProgress.length / state.syllabus.length) * 100);
+            document.getElementById('roadmap-percent').innerText = `${pct}%`;
+            document.getElementById('dash-syllabus').innerText = `${pct}%`;
+        }
+
+        window.toggleTopic = async (id) => {
+            if (!state.user) return;
+            state.userProgress = state.userProgress.includes(id) 
+                ? state.userProgress.filter(x => x !== id) 
+                : [...state.userProgress, id];
+            renderRoadmap();
+            if (db) updateDoc(doc(db, "users", state.user.uid), { progress: state.userProgress });
+        };
+
+        function mockLogin() {
+            state.user = { uid: "123", displayName: "Demo User", photoURL: "https://ui-avatars.com/api/?name=Demo+User&background=059669&color=fff" };
+            updateAuthUI();
+        }
+
+        function updateAuthUI() {
+            const u = state.user;
+            document.getElementById('btn-login').classList.toggle('hidden', !!u);
+            document.getElementById('btn-logout').classList.toggle('hidden', !u);
+            document.getElementById('auth-links').classList.toggle('hidden', !u);
+            
+            const profile = document.getElementById('user-profile-mini');
+            profile.classList.toggle('hidden', !u);
+            profile.classList.toggle('flex', !!u);
+            
+            if(u) {
+                document.getElementById('user-name').innerText = u.displayName;
+                document.getElementById('user-avatar').src = u.photoURL;
+                router.navigate('dashboard');
+            } else {
+                router.navigate('home');
+            }
+        }
+
+        // Init
+        if (auth) {
+            onAuthStateChanged(auth, async (u) => {
+                state.user = u;
+                updateAuthUI();
+                if (u && db) {
+                    const snap = await getDoc(doc(db, "users", u.uid));
+                    if (snap.exists()) state.userProgress = snap.data().progress || [];
+                    else await setDoc(doc(db, "users", u.uid), { progress: [], trees: [] });
+                    renderRoadmap();
+                }
+            });
+        }
+        
+        // Date Ticker
+        const diff = Math.ceil((state.examDate - new Date()) / (1000 * 60 * 60 * 24));
+        document.getElementById('ticker-days').innerText = `${diff} Days Left`;
+        document.getElementById('ticker-exam-name').innerText = "46th BCS";
+        
+        renderRoadmap();
+        router.navigate('home');
+    </script>
+</body>
+</html>
